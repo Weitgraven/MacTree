@@ -1,6 +1,8 @@
 # MacTree
 
 A WizTree-style disk usage viewer for macOS. Every file is a real rectangle whose area is proportional to its size on disk, colored by file type. Folders nest their contents.
+<img width="69" height="605" alt="image" src="https://github.com/user-attachments/assets/d06481e5-846c-46c8-b034-0d8165fbb1b4" />
+
 
 ## Build (on a Mac, macOS 13+, Xcode or Command Line Tools)
 
