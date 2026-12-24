@@ -1,0 +1,5 @@
+.build/
+.DS_Store
+MacTree.app/
+MacTree.dmg
+MacTree.zip
