@@ -12,6 +12,8 @@ final class AppModel: ObservableObject {
     @Published var isScanning = false
     @Published var scannedItems = 0
     @Published var scanningPath = ""
+    /// Here rather than in `@State`, which needs full Xcode to compile with recent SDKs.
+    @Published var showStyle = false
 
     var canvasSize: CGSize = .zero
     private var scanner: DiskScanner?
@@ -23,6 +25,9 @@ final class AppModel: ObservableObject {
         p.prompt = "Scan"
         if p.runModal() == .OK, let u = p.url { startScan(u) }
     }
+
+    func scanHome() { startScan(FileManager.default.homeDirectoryForCurrentUser) }
+    func scanDisk() { startScan(URL(fileURLWithPath: "/")) }
 
     func startScan(_ url: URL) {
         scanner?.cancel()
@@ -91,16 +96,29 @@ final class AppModel: ObservableObject {
         return nil
     }
 
+    /// Selects `node` from the list and brings the treemap to it: a folder opens,
+    /// a file outside the current view opens the folder it is in.
     func select(_ node: Node) {
         selected = node
-        // Zoom out if the selection is outside the folder the treemap is showing.
-        if let v = viewRoot, !node.ancestry.contains(where: { $0 === v }), let root = scanRoot { zoom(to: root) }
+        if node.isDir {
+            if node !== viewRoot { zoom(to: node) }
+        } else if let v = viewRoot, !node.ancestry.contains(where: { $0 === v }), let folder = node.parent {
+            zoom(to: folder)
+        }
     }
 
+    /// On a folder (its title bar, border, or solid block) opens that folder. On a file, goes one
+    /// level down: files fill their folders, so opening the file's own folder would skip the
+    /// folder the user sees around it.
     func doubleClick(at p: CGPoint) {
-        guard let t = tile(at: p) else { return }
-        let target = t.node.isDir ? t.node : t.node.parent
-        if let target = target, target !== viewRoot { zoom(to: target) }
+        guard let node = tile(at: p)?.node, let v = viewRoot else { return }
+        var target = node
+        if !node.isDir {
+            while let parent = target.parent, parent !== v { target = parent }
+        }
+        guard target.isDir else { return }
+        selected = target
+        zoom(to: target)
     }
 
     func reveal(_ node: Node) {

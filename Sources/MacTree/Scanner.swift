@@ -10,6 +10,8 @@ final class Node: @unchecked Sendable {
     /// Seconds since 1970; for a folder, the newest change anywhere inside it.
     var modified: UInt32 = 0
     var children: [Node] = []
+    /// macOS refused to list this folder (permissions or privacy protection).
+    var unreadable = false
     weak var parent: Node?
 
     init(component: String, size: Int64, isDir: Bool, parent: Node?) {
@@ -148,7 +150,10 @@ final class DiskScanner: @unchecked Sendable {
     /// Fills `job.node.children` and returns the subfolders still to be listed.
     private func list(_ job: Job, _ buffer: UnsafeMutableRawPointer, _ capacity: Int) -> [Job] {
         let fd = open(job.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-        if fd < 0 { return [] }          // unreadable (permissions / privacy protection)
+        if fd < 0 {
+            job.node.unreadable = errno == EACCES || errno == EPERM
+            return []
+        }
         defer { close(fd) }
 
         var request = attrlist()

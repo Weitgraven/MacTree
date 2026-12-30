@@ -5,57 +5,34 @@ struct Tile: Identifiable {
     let node: Node
     let rect: CGRect
     let isLeaf: Bool
-    let color: Color
-}
-
-enum FileColors {
-    static let categories: [(name: String, color: Color, exts: Set<String>)] = [
-        ("Images", Color(red: 0.93, green: 0.49, blue: 0.20),
-         ["jpg", "jpeg", "png", "gif", "heic", "tiff", "bmp", "webp", "raw", "psd", "svg", "icns", "cr2", "nef"]),
-        ("Video", Color(red: 0.80, green: 0.25, blue: 0.30),
-         ["mov", "mp4", "m4v", "avi", "mkv", "wmv", "webm", "mpg", "mpeg"]),
-        ("Audio", Color(red: 0.68, green: 0.35, blue: 0.82),
-         ["mp3", "m4a", "wav", "aac", "flac", "aiff", "ogg", "caf"]),
-        ("Archives & Disk Images", Color(red: 0.90, green: 0.75, blue: 0.20),
-         ["zip", "gz", "tar", "tgz", "bz2", "xz", "7z", "rar", "dmg", "iso", "pkg", "xip"]),
-        ("Documents", Color(red: 0.25, green: 0.60, blue: 0.90),
-         ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "key", "txt", "rtf", "md", "csv"]),
-        ("Code & Dev", Color(red: 0.28, green: 0.72, blue: 0.45),
-         ["swift", "m", "h", "c", "cpp", "js", "ts", "py", "rb", "go", "rs", "java", "json", "xml", "html", "css",
-          "o", "a", "dylib", "class", "jar", "node", "pyc", "log", "db", "sqlite"]),
-        ("Apps & Binaries", Color(red: 0.20, green: 0.72, blue: 0.75),
-         ["app", "exe", "framework", "bin", "so", "kext", "plist", "car", "nib"]),
-    ]
-    static let other = Color(red: 0.55, green: 0.58, blue: 0.62)
-    static let folder = Color(red: 0.36, green: 0.42, blue: 0.52)
-
-    static func color(for node: Node) -> Color {
-        if node.isDir { return folder }
-        let ext = (node.name as NSString).pathExtension.lowercased()
-        for c in categories where c.exts.contains(ext) { return c.color }
-        return other
-    }
+    let kind: FileKind
+    /// Folders between this tile and the one being shown.
+    let depth: Int
 }
 
 enum Treemap {
+    static let headerHeight: CGFloat = 17
+    /// Folders this large get a title bar with their name.
+    static func hasHeader(_ r: CGRect) -> Bool { r.width > 70 && r.height > 40 }
+
     static func layout(root: Node, in size: CGSize) -> [Tile] {
         var out: [Tile] = []
         out.reserveCapacity(4096)
-        place(root, CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1), &out)
+        place(root, CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1), 0, &out)
         return out
     }
 
-    private static func place(_ node: Node, _ rect: CGRect, _ out: inout [Tile]) {
+    private static func place(_ node: Node, _ rect: CGRect, _ depth: Int, _ out: inout [Tile]) {
         for (child, r) in squarify(node.children, rect) {
             if child.isDir && !child.children.isEmpty && r.width > 24 && r.height > 24 {
-                out.append(Tile(id: out.count, node: child, rect: r, isLeaf: false, color: .clear))
-                let header: CGFloat = (r.width > 70 && r.height > 40) ? 14 : 2
+                out.append(Tile(id: out.count, node: child, rect: r, isLeaf: false, kind: .folder, depth: depth))
+                let header: CGFloat = hasHeader(r) ? headerHeight : 2
                 let inner = CGRect(x: r.minX + 2, y: r.minY + header,
                                    width: r.width - 4, height: r.height - header - 2)
-                if inner.width > 4 && inner.height > 4 { place(child, inner, &out) }
+                if inner.width > 4 && inner.height > 4 { place(child, inner, depth + 1, &out) }
             } else {
                 out.append(Tile(id: out.count, node: child, rect: r, isLeaf: true,
-                                color: FileColors.color(for: child)))
+                                kind: FileKind(of: child), depth: depth))
             }
         }
     }

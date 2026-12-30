@@ -6,6 +6,7 @@ import AppKit
 struct FileListView: NSViewRepresentable {
     let root: Node
     let selected: Node?
+    let theme: Theme
     let onSelect: (Node) -> Void
     let onOpen: (Node) -> Void
 
@@ -46,12 +47,13 @@ struct FileListView: NSViewRepresentable {
             outline.addTableColumn(col)
             if column == .name { outline.outlineTableColumn = col }
         }
-        outline.rowHeight = 20
+        outline.rowHeight = 24
         outline.usesAlternatingRowBackgroundColors = true
         outline.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         outline.dataSource = c
         outline.delegate = c
         outline.target = c
+        outline.action = #selector(Coordinator.clicked)
         outline.doubleAction = #selector(Coordinator.doubleClicked)
         c.outline = outline
 
@@ -66,6 +68,7 @@ struct FileListView: NSViewRepresentable {
         let c = context.coordinator
         c.onSelect = onSelect
         c.onOpen = onOpen
+        if c.theme != theme { c.theme = theme; c.redrawRows() }
         if c.root !== root { c.show(root) }
         if c.selected !== selected { c.reveal(selected) }
     }
@@ -74,6 +77,7 @@ struct FileListView: NSViewRepresentable {
         weak var outline: NSOutlineView?
         var root: Node?
         var selected: Node?
+        var theme = Theme.classic
         var onSelect: (Node) -> Void = { _ in }
         var onOpen: (Node) -> Void = { _ in }
 
@@ -114,6 +118,20 @@ struct FileListView: NSViewRepresentable {
             guard row >= 0 else { return }
             outline.selectRowIndexes([row], byExtendingSelection: false)
             outline.scrollRowToVisible(row)
+        }
+
+        func redrawRows() {
+            guard let outline = outline, outline.numberOfRows > 0 else { return }
+            outline.reloadData(forRowIndexes: IndexSet(0..<outline.numberOfRows),
+                               columnIndexes: IndexSet(0..<outline.numberOfColumns))
+        }
+
+        /// Clicking the row that is already selected changes no selection, but should still
+        /// bring the treemap back to it.
+        @objc func clicked() {
+            guard let outline = outline, outline.clickedRow >= 0,
+                  let node = outline.item(atRow: outline.clickedRow) as? Node else { return }
+            onSelect(node)
         }
 
         @objc func doubleClicked() {
@@ -189,7 +207,7 @@ struct FileListView: NSViewRepresentable {
                 cell.text.stringValue = node === root ? node.path : node.name
                 cell.icon.image = NSImage(systemSymbolName: node.isDir ? "folder.fill" : "doc.fill",
                                           accessibilityDescription: node.isDir ? "Folder" : "File")
-                cell.icon.contentTintColor = NSColor(FileColors.color(for: node))
+                cell.icon.contentTintColor = NSColor(theme.color(FileKind(of: node)).color)
             case .percent:
                 let total = node === root ? node.size : node.parent?.size ?? 0
                 let share = total > 0 ? Double(node.size) / Double(total) : 0
