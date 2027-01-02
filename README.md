@@ -104,5 +104,6 @@ open MacTree.app
 | `swift test` | Runs the tests |
 | `./make_dmg.sh` | Builds `MacTree.dmg` |
 | `swift make_icon.swift` | Redraws the app icon |
+| `swift make_dmg_background.swift` | Redraws the background of the DMG window |
 
 <sub>The files in the screenshots are made up.</sub>
