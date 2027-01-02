@@ -41,6 +41,21 @@ enum FileKind: Int, CaseIterable {
     }
 }
 
+extension FileKind {
+    /// Bytes of each kind below `root`, in `FileKind` order. Nil when cancelled.
+    static func sizes(in root: Node) -> [Int64]? {
+        var sizes = [Int64](repeating: 0, count: allCases.count)
+        var folders = [root]
+        while let folder = folders.popLast() {
+            if Task.isCancelled { return nil }
+            for n in folder.children {
+                if n.isDir { folders.append(n) } else { sizes[FileKind(of: n).rawValue] += n.size }
+            }
+        }
+        return sizes
+    }
+}
+
 struct RGB: Equatable {
     let r, g, b: Double
     init(_ hex: UInt32) {
@@ -99,8 +114,14 @@ enum Theme: String, CaseIterable, Identifiable {
 }
 
 enum TileStyle: String, CaseIterable {
-    case cushion, flat, rounded
+    case glass, cushion, flat, rounded
     var title: String { rawValue.capitalized }
+    var isRounded: Bool { self == .glass || self == .rounded }
+
+    /// Corner for a tile of this size, small enough to keep slivers rectangular.
+    func radius(_ r: CGRect) -> CGFloat {
+        isRounded ? min(7, r.width / 4, r.height / 4) : 0
+    }
 }
 
 enum Appearance: String, CaseIterable {
@@ -119,13 +140,13 @@ enum Appearance: String, CaseIterable {
 /// The toolbar's Style popover. Every choice is saved and applies at once.
 struct StylePanel: View {
     @AppStorage("theme") private var theme = Theme.classic
-    @AppStorage("tileStyle") private var tileStyle = TileStyle.cushion
+    @AppStorage("tileStyle") private var tileStyle = TileStyle.glass
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage("showSizes") private var showSizes = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(104), spacing: 8), count: 3), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 104), spacing: 8), count: 3), spacing: 8) {
                 ForEach(Theme.allCases) { t in
                     Button { theme = t } label: { swatch(t) }
                         .buttonStyle(.plain)

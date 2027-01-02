@@ -76,4 +76,35 @@ private struct Fixture {
         f.model.doubleClick(at: CGPoint(x: r.midX, y: r.minY + 5))
         #expect(f.model.viewRoot === f.old)
     }
+
+    @Test func kindSizesAddUpFilesAtEveryDepth() {
+        let f = Fixture()
+        let sizes = FileKind.sizes(in: f.home)!
+        #expect(sizes[FileKind.video.rawValue] == 1000)
+        #expect(sizes[FileKind.archives.rawValue] == 900)
+        #expect(sizes[FileKind.documents.rawValue] == 100)
+        #expect(sizes.reduce(0, +) == f.home.size)
+    }
+
+    @Test func pickingAKindTwiceShowsEverythingAgain() {
+        let f = Fixture()
+        f.model.toggleFocus(.video)
+        #expect(f.model.focus == .video)
+        f.model.toggleFocus(.video)
+        #expect(f.model.focus == nil)
+    }
+
+    @Test func openingAFolderFromThePathClearsTheSelection() {
+        let f = Fixture()
+        f.model.zoom(to: f.installers)
+        f.model.selected = f.dmg
+        f.model.open(f.home)
+        #expect(f.model.viewRoot === f.home)
+        #expect(f.model.selected == nil)
+    }
+
+    @Test func trayBlocksCoverTheWindowAndSurviveAnEmptyOne() {
+        #expect(abs(TrayBlock.all.reduce(0) { $0 + $1.unit.width * $1.unit.height } - 1) < 0.001)
+        for b in TrayBlock.all { #expect(b.rect(in: .zero).size == .zero) }
+    }
 }

@@ -42,13 +42,16 @@ struct FileListView: NSViewRepresentable {
             let col = NSTableColumn(identifier: .init(column.rawValue))
             col.title = column.title
             col.width = column.width
-            col.minWidth = 60
+            col.minWidth = 44
             col.sortDescriptorPrototype = NSSortDescriptor(key: column.rawValue, ascending: column == .name)
             outline.addTableColumn(col)
-            if column == .name { outline.outlineTableColumn = col }
+            if column == .name { outline.outlineTableColumn = col } else { col.resizingMask = .userResizingMask }
         }
-        outline.rowHeight = 24
-        outline.usesAlternatingRowBackgroundColors = true
+        outline.rowHeight = 26
+        outline.style = .inset
+        outline.intercellSpacing = NSSize(width: 8, height: 0)
+        outline.indentationPerLevel = 12
+        outline.backgroundColor = .clear
         outline.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         outline.dataSource = c
         outline.delegate = c
@@ -61,6 +64,9 @@ struct FileListView: NSViewRepresentable {
         scroll.documentView = outline
         scroll.hasVerticalScroller = true
         scroll.hasHorizontalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.drawsBackground = false
+        c.watchWidth(of: scroll)
         return scroll
     }
 
@@ -91,6 +97,32 @@ struct FileListView: NSViewRepresentable {
             f.timeStyle = .short
             return f
         }()
+
+        /// In the sidebar there is room for name, share and size; wider lists show every column.
+        func watchWidth(of scroll: NSScrollView) {
+            scroll.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(self, selector: #selector(widthChanged),
+                                                   name: NSView.frameDidChangeNotification, object: scroll)
+        }
+
+        @objc private func widthChanged(_ note: Notification) {
+            guard let width = (note.object as? NSView)?.frame.width, width > 0, let outline = outline else { return }
+            let narrow = width < 620
+            guard narrow != compact else { return }
+            compact = narrow
+            for col in outline.tableColumns {
+                guard let column = Column(rawValue: col.identifier.rawValue) else { continue }
+                col.isHidden = narrow && (column == .items || column == .modified)
+                if column == .percent {
+                    col.title = narrow ? "Share" : column.title
+                    col.width = narrow ? 48 : column.width
+                }
+                if column == .size { col.width = narrow ? 74 : column.width }
+            }
+            outline.sizeToFit()
+            redrawRows()
+        }
+        private var compact: Bool?
 
         func show(_ node: Node) {
             root = node
@@ -204,7 +236,8 @@ struct FileListView: NSViewRepresentable {
                 ?? Cell(column: column)
             switch column {
             case .name:
-                cell.text.stringValue = node === root ? node.path : node.name
+                cell.text.stringValue = node === root && compact != true ? node.path : node.name
+                cell.toolTip = node === root ? node.path : node.name
                 cell.icon.image = NSImage(systemSymbolName: node.isDir ? "folder.fill" : "doc.fill",
                                           accessibilityDescription: node.isDir ? "Folder" : "File")
                 cell.icon.contentTintColor = NSColor(theme.color(FileKind(of: node)).color)
@@ -212,7 +245,10 @@ struct FileListView: NSViewRepresentable {
                 let total = node === root ? node.size : node.parent?.size ?? 0
                 let share = total > 0 ? Double(node.size) / Double(total) : 0
                 cell.bar.share = share
-                cell.text.stringValue = String(format: "%.1f%%", share * 100)
+                cell.bar.color = NSColor(theme.color(.documents).color)
+                cell.text.stringValue = compact == true ? "" : String(format: "%.1f%%", share * 100)
+                cell.toolTip = String(format: "%.1f%% of the folder it is in", share * 100)
+                cell.setBarBeside(compact != true)
             case .size:
                 cell.text.stringValue = formatBytes(node.size)
             case .items:
@@ -226,15 +262,18 @@ struct FileListView: NSViewRepresentable {
     }
 }
 
-/// Proportion bar behind the "% of Parent" figure.
+/// Capsule that fills up with the file's share of its folder.
 private final class BarView: NSView {
     var share: Double = 0 { didSet { needsDisplay = true } }
+    var color = NSColor.controlAccentColor { didSet { needsDisplay = true } }
 
     override func draw(_ dirtyRect: NSRect) {
-        let track = bounds.insetBy(dx: 0, dy: 3)
+        let track = NSRect(x: bounds.minX, y: bounds.midY - 3, width: bounds.width, height: 6)
+        let capsule = NSBezierPath(roundedRect: track, xRadius: 3, yRadius: 3)
         NSColor.quaternaryLabelColor.setFill()
-        track.fill()
-        NSColor.controlAccentColor.withAlphaComponent(0.55).setFill()
+        capsule.fill()
+        capsule.addClip()
+        color.setFill()
         NSRect(x: track.minX, y: track.minY, width: track.width * CGFloat(min(max(share, 0), 1)),
                height: track.height).fill()
     }
@@ -244,6 +283,10 @@ private final class Cell: NSTableCellView {
     let text = NSTextField(labelWithString: "")
     let icon = NSImageView()
     let bar = BarView()
+    private var barEnd: NSLayoutConstraint?
+
+    /// Leaves room for the figure next to the bar.
+    func setBarBeside(_ figure: Bool) { barEnd?.constant = figure ? -54 : -6 }
 
     init(column: FileListView.Column) {
         super.init(frame: .zero)
@@ -273,9 +316,11 @@ private final class Cell: NSTableCellView {
         }
         text.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4).isActive = true
         if column == .percent {
+            let end = bar.trailingAnchor.constraint(equalTo: trailingAnchor)
+            barEnd = end
             NSLayoutConstraint.activate([
                 bar.leadingAnchor.constraint(equalTo: leadingAnchor),
-                bar.trailingAnchor.constraint(equalTo: trailingAnchor),
+                end,
                 bar.heightAnchor.constraint(equalTo: heightAnchor),
             ])
         }

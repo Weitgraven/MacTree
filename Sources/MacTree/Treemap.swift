@@ -11,7 +11,7 @@ struct Tile: Identifiable {
 }
 
 enum Treemap {
-    static let headerHeight: CGFloat = 17
+    static let headerHeight: CGFloat = 19
     /// Folders this large get a title bar with their name.
     static func hasHeader(_ r: CGRect) -> Bool { r.width > 70 && r.height > 40 }
 
@@ -26,9 +26,9 @@ enum Treemap {
         for (child, r) in squarify(node.children, rect) {
             if child.isDir && !child.children.isEmpty && r.width > 24 && r.height > 24 {
                 out.append(Tile(id: out.count, node: child, rect: r, isLeaf: false, kind: .folder, depth: depth))
-                let header: CGFloat = hasHeader(r) ? headerHeight : 2
-                let inner = CGRect(x: r.minX + 2, y: r.minY + header,
-                                   width: r.width - 4, height: r.height - header - 2)
+                let header: CGFloat = hasHeader(r) ? headerHeight : 3
+                let inner = CGRect(x: r.minX + 3, y: r.minY + header,
+                                   width: r.width - 6, height: r.height - header - 3)
                 if inner.width > 4 && inner.height > 4 { place(child, inner, depth + 1, &out) }
             } else {
                 out.append(Tile(id: out.count, node: child, rect: r, isLeaf: true,

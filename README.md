@@ -25,20 +25,22 @@ Every file is a rectangle, and its area is the space it takes up.
 - **Fast scanning.** Folders are read in parallel with macOS's bulk file API.
 - **Honest sizes.** MacTree counts the space files occupy on disk, and counts hard-linked files once.
 - **Treemap and list, linked.** Pick a folder in the list and the treemap opens it.
-- **Six color themes**, three tile styles, and light and dark appearance.
+- **What kind of files.** A strip under the treemap shows how much space images, video, apps and other kinds take. Click a kind to highlight it.
+- **Six color themes**, four tile styles, and light and dark appearance.
+- **Liquid Glass** on macOS 26 and later.
 - **Read-only.** MacTree never changes or deletes your files, and has no network code.
 
 ## Treemap and list together
 
-Split view puts a sortable folder tree above the treemap. Use the tree to find your way and the treemap to spot what is big.
+Split view puts a sortable folder tree beside the treemap. Use the tree to find your way and the treemap to spot what is big.
 
-<img src="docs/split.png" alt="Split view, with the folder list above the treemap">
+<img src="docs/split.png" alt="Split view, with the folder list to the left of the treemap and a video selected in both">
 
 ## Styles
 
 Click **Style** in the toolbar. Changes apply immediately and are remembered.
 
-<img src="docs/style.png" alt="The Style panel open, with the Neon theme selected">
+<img src="docs/style.png" alt="The Style panel open, with the Neon theme and Glass tiles selected">
 
 | Pastel, rounded, light | Nord, flat, dark |
 | --- | --- |
@@ -47,7 +49,7 @@ Click **Style** in the toolbar. Changes apply immediately and are remembered.
 | Option | Choices |
 | --- | --- |
 | Theme | Classic, Nord, Sunset, Pastel, Neon, Color-blind safe |
-| Tiles | Cushion, Flat, Rounded |
+| Tiles | Glass, Cushion, Flat, Rounded |
 | Appearance | System, Light, Dark |
 | Sizes on tiles | On or off |
 
@@ -64,9 +66,9 @@ The download is for Macs with Apple silicon. On an Intel Mac, [build from source
 
 ## Using MacTree
 
-<img src="docs/welcome.png" alt="The start screen, offering to scan a folder, your home folder or the whole disk">
+<img src="docs/welcome.png" alt="The start screen: five colored blocks that scan your home folder, the entire disk, a folder you choose, Downloads or Applications">
 
-Choose a folder, your home folder or the whole disk, or drop a folder on the window.
+Click a block to scan it, or drop a folder on the window.
 
 | To do this | Do this |
 | --- | --- |
@@ -77,7 +79,8 @@ Choose a folder, your home folder or the whole disk, or drop a folder on the win
 | Go back up | <kbd>⌘</kbd> <kbd>↑</kbd>, or click a folder in the path bar |
 | Switch to Treemap, Split or List | <kbd>⌘</kbd> <kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> |
 | Scan a folder | <kbd>⌘</kbd> <kbd>O</kbd> |
-| Show the selected item in Finder | **Reveal in Finder** |
+| Highlight one kind of file | Click it in the strip under the treemap; click again to show everything |
+| Show the selected item in Finder | <kbd>⌘</kbd> <kbd>R</kbd>, or click the Finder button |
 
 Start with a scan from Terminal:
 
